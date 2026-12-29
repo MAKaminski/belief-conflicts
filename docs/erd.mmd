@@ -1,0 +1,31 @@
+erDiagram
+  SUBJECT ||--o{ CLAIM : "said"
+  SUBJECT ||--|| CONSENT : "has"
+  CLAIM ||--o{ PAIR : "is a or b"
+  PAIR ||--o| VERDICT : "judged by"
+  VERDICT ||--o{ RESOLUTION : "settled by"
+  CLAIM ||--o| GONE : "left the notes"
+  CLAIM { string id PK "source#hash" 
+    string subject FK
+    string claim
+    date date
+    string source
+    string date_basis }
+  PAIR { string pair_id PK "a|b"
+    float score
+    string origin }
+  VERDICT { string pair_id PK
+    string label
+    string reason
+    string newer_id FK }
+  RESOLUTION { string pair_id FK
+    string action
+    string note
+    string text
+    date date
+    string retired }
+  GONE { string id PK
+    date date }
+  CONSENT { bool owner
+    string given_by
+    date date }

@@ -1,0 +1,26 @@
+flowchart LR
+  subgraph FE[Front-end]
+    chat[Claude chat + skill]
+    board[Board: Map, Conflicts, Archive]
+    cli[beliefs CLI]
+  end
+  subgraph MW[Middleware]
+    srv[server.py MCP stdio]
+    web[board.py 127.0.0.1 + token]
+    reg[registry.py 12 commands]
+    core[core.py validate, pair, guard, resolve]
+  end
+  subgraph AI[Middleware: AI]
+    judge[Calling model judges pairs]
+  end
+  subgraph BE[Back-end]
+    files[(claims, pairs, verdicts, resolutions, gone, consent)]
+  end
+  subgraph IN[Infrastructure]
+    py[Local Python 3.9+, no packages, no network]
+  end
+  chat --> srv --> reg --> core --> files
+  chat --> judge --> srv
+  board --> web --> reg
+  cli --> reg
+  py -. runs .-> srv

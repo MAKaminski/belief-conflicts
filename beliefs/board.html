@@ -1,0 +1,133 @@
+<title>Beliefs at odds</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="A dark neon board of what someone has said, for keeping a knowledge base straight. A map shows every statement as a dot grouped by topic, with glowing lines joining the ones that disagree. The person opens a conflict, sees both dated statements side by side, picks which holds, says when each applies, or writes a new one, and it moves to an archive. Also called a contradiction checker or notes conflict resolver.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f7f6fc,#06050d);--raise:light-dark(#ebe8f7,#151227);--ink:light-dark(#15122b,#f4f2ff);--soft:light-dark(#565075,#aaa4cc);--line:light-dark(#d9d4ec,#2a2446);--blue:light-dark(#006c9e,#3de8ff);--pink:light-dark(#b8128a,#ff5ad9);--yellow:light-dark(#8a6800,#ffe14a);--rest:light-dark(#b9b3d1,#4b4570);--on:light-dark(#fff,#06050d);--dsp:'Unbounded','Avenir Next','Segoe UI',system-ui,sans-serif;--txt:'Manrope','Avenir Next','Segoe UI',system-ui,sans-serif}
+:root[data-theme=light],:root[data-mode=light]{color-scheme:light}:root[data-theme=dark],:root[data-mode=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 var(--txt);overflow-x:clip;min-height:100vh}
+#dust{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1}
+header,main{padding-left:max(3vw,16px,env(safe-area-inset-left,0px));padding-right:max(3vw,16px,env(safe-area-inset-right,0px))}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 28px;padding-top:14px}
+nav{display:flex;gap:4px;margin-left:-14px}nav button{font:600 17px var(--dsp);border:0;background:none;color:var(--soft);padding:0 14px;min-height:48px;cursor:pointer;border-bottom:3px solid transparent}
+nav button[aria-current=page]{color:var(--ink);border-color:var(--yellow)}nav b{color:var(--pink);font-weight:600;margin-left:4px}
+#mode{margin-left:auto;display:flex}#mode button{border:0;background:none;color:var(--soft);font:600 14px var(--txt);min-height:44px;padding:0 10px;cursor:pointer}#mode [aria-pressed=true]{color:var(--ink);text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:2px}
+button:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid var(--yellow);outline-offset:2px;border-radius:6px}
+h1{font:700 clamp(28px,3.4vw,52px)/1.08 var(--dsp);letter-spacing:-.02em;margin:18px 0 6px;text-wrap:balance}
+.sub{color:var(--soft);margin:0 0 20px;max-width:70ch}
+main{padding-bottom:40px}
+/* map */
+#field{position:relative;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:26px 48px;padding:22px 0 120px}
+#arcs{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+#arcs path{fill:none;stroke-width:3;stroke-linecap:round;pointer-events:stroke;cursor:pointer;opacity:.85}#arcs path.hit{stroke:transparent!important;stroke-width:18}#arcs g:hover path:not(.hit){stroke-width:5;opacity:1}
+#arcs .conflicting{stroke:var(--pink)}#arcs .changed{stroke:var(--blue)}
+.topic h3,.dots{position:relative}.topic h3{z-index:1;text-shadow:0 0 6px var(--bg),0 0 6px var(--bg);font:600 15px/1.3 var(--txt);margin:0 0 9px;color:var(--soft)}.topic.hot h3{color:var(--ink);font-size:17px}
+.dots{display:flex;flex-wrap:wrap;gap:6px}.dots i{width:11px;height:11px;border-radius:50%;background:var(--rest);cursor:pointer}
+.dots i.conflicting{background:var(--pink)}.dots i.changed{background:var(--blue)}.dots i.held{background:var(--yellow)}.dots i.out{background:none;box-shadow:inset 0 0 0 1.5px var(--rest)}.dots i.sel{outline:2px solid var(--ink);outline-offset:2px}
+#say{position:fixed;left:0;right:0;bottom:0;min-height:86px;padding:14px max(3vw,16px) calc(14px + env(safe-area-inset-bottom,0px));background:var(--raise);display:grid;align-content:center;gap:2px}
+#say p{margin:0;font-size:17px;max-width:150ch;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}#say small{color:var(--soft);font-size:14px}
+.k{display:inline-block;width:11px;height:11px;border-radius:50%;margin:0 6px 0 14px}
+/* conflicts */
+.work{display:grid;grid-template-columns:minmax(220px,22%) minmax(0,1fr);gap:4vw;margin-top:20px}
+#queue{list-style:none;margin:0;padding:0}#queue button{all:unset;box-sizing:border-box;display:block;width:100%;cursor:pointer;padding:11px 14px;border-radius:12px;color:var(--soft);font-size:15px;line-height:1.35}
+#queue button{position:relative;padding-left:36px}#queue button::before{content:'';position:absolute;left:14px;top:16px;width:11px;height:11px;border-radius:50%;background:var(--c)}#queue button[aria-current=true]{background:var(--raise);color:var(--ink)}#queue button:focus-visible{outline:2px solid var(--yellow)}
+.why{font:600 clamp(20px,1.9vw,32px)/1.25 var(--dsp);margin:0 0 6px;text-wrap:pretty;max-width:46ch}
+.kind{margin:0 0 22px;color:var(--c);font-weight:700}
+.face{display:grid;grid-template-columns:minmax(0,1fr) 44px minmax(0,1fr);min-height:300px}
+.side{padding:clamp(18px,2vw,34px);display:flex;flex-direction:column;gap:12px;transition:opacity .3s}
+.side.a{background:color-mix(in srgb,var(--pink) 15%,var(--bg));border-radius:24px 0 0 24px}.side.b{background:color-mix(in srgb,var(--blue) 15%,var(--bg));border-radius:0 24px 24px 0}
+.seam{width:100%;height:100%;display:block}.seam .l{fill:color-mix(in srgb,var(--pink) 15%,var(--bg))}.seam .r{fill:color-mix(in srgb,var(--blue) 15%,var(--bg))}.seam path.z{fill:none;stroke:var(--yellow);stroke-width:3;vector-effect:non-scaling-stroke}
+.when{font:600 20px var(--dsp)}.side p{margin:0;font-size:clamp(17px,1.25vw,22px);line-height:1.45;overflow-wrap:anywhere}.side small{color:var(--soft);font-size:14px;margin-top:auto}
+.act{font:700 16px var(--txt);min-height:48px;padding:0 22px;border-radius:999px;border:2px solid currentColor;background:none;color:var(--ink);cursor:pointer}.act:hover{background:var(--raise)}
+.side .act{align-self:start;border:0;color:var(--on)}.a .act{background:var(--pink)}.b .act{background:var(--blue)}.act.go{background:var(--yellow);color:light-dark(#fff,#06050d);border-color:var(--yellow)}
+.more{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.form{margin-top:18px;display:grid;gap:10px;max-width:760px}.form label{font-weight:700}.form textarea{font:17px/1.45 var(--txt);color:var(--ink);background:var(--raise);border:0;border-radius:14px;padding:14px;min-height:92px;width:100%;resize:vertical}.form div{display:flex;gap:10px}
+/* archive */
+.arc{border-top:1px solid var(--line);padding:18px 0;display:grid;grid-template-columns:130px minmax(0,1fr) minmax(0,260px) auto;gap:6px 28px;align-items:start}
+.arc time{font:600 15px var(--dsp)}.arc p{margin:0 0 6px;overflow-wrap:anywhere}.arc .now{font-size:18px}.arc s{color:var(--soft);font-size:15px}.arc .st{font-size:15px;color:var(--yellow);font-weight:700}.arc .st.ok{color:var(--blue)}
+#toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:999px;padding:6px 8px 6px 22px;display:flex;align-items:center;gap:12px;max-width:calc(100vw - 32px);z-index:5}#toast button{border:0;background:none;color:inherit;font:700 15px var(--txt);text-decoration:underline;min-height:44px;padding:0 14px;cursor:pointer}
+@media(max-width:800px){.work{grid-template-columns:minmax(0,1fr)}#queue{display:flex;overflow-x:auto;gap:6px}#queue li{flex:0 0 220px}.face{grid-template-columns:minmax(0,1fr)}.seam{height:26px}.side.a{border-radius:24px 24px 0 0}.side.b{border-radius:0 0 24px 24px}.arc{grid-template-columns:minmax(0,1fr)}nav button{font-size:15px;padding:0 9px}nav{margin-left:-9px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<canvas id="dust" aria-hidden="true"></canvas>
+<header><nav aria-label="Views"><button data-v="map">Map</button><button data-v="conflicts">Conflicts<b id="nOpen"></b></button><button data-v="archive">Archive<b id="nArc" style="color:var(--blue)"></b></button></nav>
+<div id="mode" role="group" aria-label="Theme"><button data-m="light">Light</button><button data-m="dark">Dark</button><button data-m="">System</button></div></header>
+<main><h1 id="h">Loading</h1><p class="sub" id="sub"></p><div id="view"></div></main>
+<div id="say" hidden aria-live="polite"></div><div id="toast" hidden role="status"></div>
+<script>{
+const $=i=>document.getElementById(i),E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),LOCAL=!!window.BELIEFS_LOCAL;
+let S=null,view='map',cur=null,form=null,db=null,busy=false,tt;
+const LAB={conflicting:"Both can't hold",changed:'You changed your mind, but the old one is still in your notes',different_scope:'Both true, for different things'};
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const name=s=>{const n=s.split('/').pop().replace(/\.md$/,'').replace(/[-_]/g,' ');return(n[0].toUpperCase()+n.slice(1)).replace(/\b(oss|ai|ml|mcp|sar)\b/gi,x=>x.toUpperCase()).replace(/\blinkedin\b/i,'LinkedIn')};
+const say=c=>{const t=c.claim.replace(/^\(?(as of )?20\d\d-\d\d-\d\d\)?:?\s*/i,'');return t[0].toUpperCase()+t.slice(1)};
+const when=c=>!c.date?'No date':new Date(c.date+'T12:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+const basis=c=>c.date_basis==='file'?' at the latest':'';
+let C={};
+function derive(){C={};for(const t of S.topics)for(const c of t.claims)C[c.id]={...c,source:t.source,out:c.gone};
+ for(const i of S.items){const a=i.resolution?.action;if(a==='keep_a'||a==='rewrite')C[i.b]&&(C[i.b].out=true);if(a==='keep_b'||a==='rewrite')C[i.a]&&(C[i.a].out=true)}
+ for(const i of S.items)i.state=i.resolution?'archived':!['conflicting','changed'].includes(i.label)?'fine':C[i.a].out||C[i.b].out?'closed':'open'}
+const open=()=>S.items.filter(i=>i.state==='open').sort((a,b)=>(a.label==='changed')-(b.label==='changed'));
+const arch=()=>S.items.filter(i=>i.state==='archived').sort((a,b)=>b.resolution.date.localeCompare(a.resolution.date));
+/* where the data lives: the plugin on this computer, or this page's own private database */
+const token=LOCAL?location.hash.slice(3):'';
+async function api(n,args={}){const r=await fetch('/',{method:'POST',headers:{'X-Token':token,'Content-Type':'application/json'},body:JSON.stringify({name:n,args})}),j=await r.json();if(!r.ok)throw Error(j.error||'Could not save');return j}
+async function save(it,res){
+ if(LOCAL){await(res?api('conflicts_resolve',{pair_id:it.pair_id,...res}):api('conflicts_reopen',{pair_id:it.pair_id}));S=await api('board_data');return}
+ if(!db)throw Error('This view is read only');
+ const r=res?{action:res.action,note:res.note||null,text:res.text||null,date:today()}:null,h=[...(it.history||[]),{...(r||{action:'reopen'}),at:new Date().toISOString()}];
+ await db.doc('conflicts/'+it.doc).update({resolution:r,history:h});it.resolution=r;it.history=h}
+function go(v,id){view=v;form=null;if(id)cur=id;if(!LOCAL)try{history.replaceState(null,'','#'+v)}catch(e){}draw();scrollTo(0,0)}
+function draw(){if(!S)return;derive();const o=open(),n=arch();$('nOpen').textContent=o.length||'';$('nArc').textContent=n.length||'';
+ document.querySelectorAll('nav button').forEach(b=>b.dataset.v===view?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));$('say').hidden=view!=='map';({map,conflicts,archive})[view](o,n)}
+function map(o){const n=Object.keys(C).length,hot=new Map();for(const i of S.items)if(i.state==='open')for(const x of[i.a,i.b])if(hot.get(x)!=='conflicting')hot.set(x,i.label);
+ const held=new Set();for(const i of arch())for(const x of[i.a,i.b])if(!C[x].out)held.add(x);
+ $('h').textContent=o.length?`${o.length} place${o.length>1?'s':''} your notes disagree`:'Your notes agree with each other';$('sub').textContent=`${n} statements across ${S.topics.length} topics. Each dot is something you said.`;
+ const T=S.topics.map(t=>({...t,h:t.claims.filter(c=>hot.has(c.id)).length,claims:[...t.claims].sort((a,b)=>(a.date||'').localeCompare(b.date||''))})).sort((a,b)=>b.h-a.h||b.claims.length-a.claims.length);
+ $('view').innerHTML=`<div id="field">${T.map(t=>`<section class="topic${t.h?' hot':''}"><h3>${E(name(t.source))}</h3><div class="dots">${t.claims.map(c=>`<i data-c="${E(c.id)}" class="${hot.get(c.id)||(C[c.id].out?'out':held.has(c.id)?'held':'')}"></i>`).join('')}</div></section>`).join('')}<svg id="arcs" aria-hidden="true"></svg></div>`;
+ tell();arcs();ro.disconnect();ro.observe($('field'))}
+function arcs(){const f=$('field');if(!f)return;const R=f.getBoundingClientRect(),P={};f.querySelectorAll('i').forEach(e=>{const r=e.getBoundingClientRect();P[e.dataset.c]=[r.x-R.x+r.width/2,r.y-R.y+r.height/2]});
+ $('arcs').innerHTML=S.items.filter(i=>i.state==='open').map(i=>{const[a,b]=[P[i.a],P[i.b]];if(!a||!b)return'';const d=Math.hypot(a[0]-b[0],a[1]-b[1]),mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2-Math.max(26,Math.min(130,d*.42)),p=`M${a}Q${mx} ${my} ${b}`,k=i.label;return`<g data-p="${E(i.pair_id)}"><path class="${k}" d="${p}"/><path class="hit" d="${p}"/></g>`}).join('')}
+const ro=new ResizeObserver(arcs);
+function tell(c,p){document.querySelectorAll('.sel').forEach(e=>e.classList.remove('sel'));const s=$('say');if(p){s.innerHTML=`<small>${E(LAB[p.label])}</small><p>${E(p.reason)}</p>`;return}
+ if(!c){s.innerHTML=`<small style="font-size:15px"><span class="k" style="background:var(--pink);margin-left:0"></span>can't both hold<span class="k" style="background:var(--blue)"></span>changed, old one still there<span class="k" style="background:var(--yellow)"></span>settled</small>`;return}
+ s.innerHTML=`<small>${E(name(c.source))} · ${E(when(c)+basis(c))}${c.out?' · no longer holds':''}</small><p>${E(say(c))}</p>`}
+function conflicts(o){const it=o.find(i=>i.pair_id===cur)||o[0];cur=it?.pair_id;
+ if(!it){$('h').textContent='Nothing left to settle';$('sub').textContent='Every conflict is in the archive. New ones show up here the next time your notes are checked.';$('view').innerHTML='';return}
+ $('h').textContent='Which one holds?';$('sub').textContent='';
+ const c=i=>`--c:var(--${i.label==='changed'?'blue':'pink'})`,side=(id,k)=>{const x=C[id];return`<div class="side ${k}"><span class="when">${E(when(x))}<span style="font:15px var(--txt);color:var(--soft)">${basis(x)}</span></span><p>${E(say(x))}</p><small>${E(name(x.source))}${it.newer_id===id?' · looks like the current one':''}</small><button class="act" data-do="keep_${k}">This one holds</button></div>`},m=matchMedia('(max-width:800px)').matches;
+ const F={both:['When does each one apply?','For example: the first for personal posts, the second for work','Save and archive'],rewrite:['What do you believe now? This replaces both.','','Save and archive']};
+ $('view').innerHTML=`<div class="work"><ol id="queue">${o.map(i=>`<li><button data-q="${E(i.pair_id)}" style="${c(i)}" aria-current="${i===it}">${E(i.reason.length>88?i.reason.slice(0,85).trim()+'…':i.reason)}</button></li>`).join('')}</ol>
+ <section style="${c(it)}"><p class="kind">${E(LAB[it.label])}</p><h2 class="why">${E(it.reason)}</h2><div style="height:18px"></div><div class="face">${side(it.a,'a')}<svg class="seam" preserveAspectRatio="none" viewBox="0 0 ${m?'100 20':'20 100'}">${m?'<path class="l" d="M0 0H100V6L88 14 76 5 62 15 48 5 34 14 18 6 0 13Z"/><path class="r" d="M0 20H100V6L88 14 76 5 62 15 48 5 34 14 18 6 0 13Z"/><path class="z" d="M100 6L88 14 76 5 62 15 48 5 34 14 18 6 0 13"/>':'<path class="l" d="M0 0V100H6L14 88 5 76 15 62 5 48 14 34 6 18 13 0Z"/><path class="r" d="M20 0V100H6L14 88 5 76 15 62 5 48 14 34 6 18 13 0Z"/><path class="z" d="M6 100L14 88 5 76 15 62 5 48 14 34 6 18 13 0"/>'}</svg>${side(it.b,'b')}</div>
+ ${form?`<form class="form" id="f"><label for="ft">${F[form][0]}</label><textarea id="ft" placeholder="${F[form][1]}" maxlength="2000"></textarea><div><button class="act go">${F[form][2]}</button><button type="button" class="act" data-form="">Cancel</button></div></form>`:`<div class="more"><button class="act" data-form="both">Both are true</button><button class="act" data-form="rewrite">Write a new one</button><button class="act" data-do="not_conflict">Not a conflict</button></div>`}</section></div>`;
+ if(form)$('ft').focus()}
+const DID={both:'Both hold',not_conflict:'Not a conflict'};
+function archive(o,n){const left=n.filter(i=>stale(i).length);$('h').textContent=n.length?`${n.length} settled${left.length?`, ${left.length} still to fix in your notes`:''}`:'Nothing settled yet';$('sub').textContent=n.length?'Your decision is saved here. The old line leaves your notes only when they are edited.':'Settle a conflict and it lands here, with what you decided and when.';
+ $('view').innerHTML=(left.length?`<button class="act go" id="copy" style="margin-bottom:22px">Copy the note fixes for Claude</button>`:'')+n.map(i=>{const r=i.resolution,keep=r.action==='keep_a'?[i.a]:r.action==='keep_b'?[i.b]:r.action==='rewrite'?[]:[i.a,i.b],drop=[i.a,i.b].filter(x=>!keep.includes(x)),s=stale(i);
+ return`<article class="arc"><time>${E(when(r))}</time><div>${r.text?`<p class="now">${E(r.text)}</p>`:''}${keep.map(x=>`<p class="now">${E(say(C[x]))}</p>`).join('')}${r.note?`<p>${E(r.note)}</p>`:''}${drop.map(x=>`<p><s>${E(say(C[x]))}</s></p>`).join('')}</div><span class="st${s.length?'':' ok'}">${s.length?'Old line still in '+E([...new Set(s.map(x=>name(C[x].source)))].join(', ')):DID[r.action]||'Gone from your notes'}</span><button class="act" data-re="${E(i.pair_id)}">Reopen</button></article>`}).join('')}
+const stale=i=>{const a=i.resolution.action;return(a==='keep_a'?[i.b]:a==='keep_b'?[i.a]:a==='rewrite'?[i.a,i.b]:[]).filter(x=>!C[x].gone)};
+async function act(it,res){if(busy)return;busy=true;try{await save(it,res);form=null;cur=null;draw();toast(res?'Archived':'Back in conflicts',res?()=>act(S.items.find(i=>i.pair_id===it.pair_id),null):null)}catch(e){toast(e.message||'Could not save. Try again.')}busy=false}
+function toast(t,undo){clearTimeout(tt);const b=$('toast');b.innerHTML=`<span>${E(t)}</span>${undo?'<button>Undo</button>':'<span></span>'}`;b.hidden=false;if(undo)b.querySelector('button').onclick=()=>{b.hidden=true;undo()};tt=setTimeout(()=>b.hidden=true,6000)}
+document.addEventListener('click',async e=>{const q=s=>e.target.closest(s);let b;
+ if(b=q('nav button'))return go(b.dataset.v);if(b=q('#arcs g')){const i=S.items.find(i=>i.pair_id===b.dataset.p);return i.state==='open'?go('conflicts',i.pair_id):tell(null,i)}
+ if(b=q('.dots i')){const i=open().find(i=>i.a===b.dataset.c||i.b===b.dataset.c);return i?go('conflicts',i.pair_id):tell(C[b.dataset.c])}
+ if(b=q('[data-q]')){cur=b.dataset.q;form=null;return draw()}if(b=q('[data-form]')){form=b.dataset.form||null;return draw()}
+ if(b=q('[data-do]'))return act(S.items.find(i=>i.pair_id===cur),{action:b.dataset.do});if(b=q('[data-re]'))return act(S.items.find(i=>i.pair_id===b.dataset.re),null);
+ if(b=q('#copy')){const t=arch().filter(i=>stale(i).length).map(i=>stale(i).map((x,k)=>`In ${C[x].source}: ${i.resolution.text&&!k?'replace':'remove'} "${C[x].claim}"${i.resolution.text&&!k?` with "${i.resolution.text}"`:''}`).join('\n')).join('\n');try{await navigator.clipboard.writeText('I settled these. Make these edits to my notes, then check them again:\n'+t);toast('Copied. Paste it to Claude.')}catch(x){toast('Copy was blocked. Ask Claude to list the note fixes.')}}
+ if(b=q('#mode button')){try{localStorage.setItem('mode',b.dataset.m)}catch(x){}mode(b.dataset.m)}});
+document.addEventListener('pointerover',e=>{if(view!=='map')return;const d=e.target.closest?.('.dots i'),g=e.target.closest?.('#arcs g');if(d){tell(C[d.dataset.c]);d.classList.add('sel')}else if(g)tell(null,S.items.find(i=>i.pair_id===g.dataset.p))});
+document.addEventListener('submit',e=>{e.preventDefault();const v=$('ft').value.trim();if(v.length<5)return toast('Add a few words first.');act(S.items.find(i=>i.pair_id===cur),form==='both'?{action:'both',note:v}:{action:'rewrite',text:v})});
+function mode(m){m?document.documentElement.dataset.mode=m:delete document.documentElement.dataset.mode;document.querySelectorAll('#mode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));dust()}
+let m0='';try{m0=localStorage.getItem('mode')||''}catch(e){}
+/* slow drifting dust */
+let raf;function dust(){const c=$('dust'),x=c.getContext('2d'),W=c.width=innerWidth,H=c.height=innerHeight,cs=getComputedStyle(document.body);cancelAnimationFrame(raf);
+ const col=['--blue','--pink','--yellow'].map(v=>{const s=document.createElement('i');s.style.color=`var(${v})`;document.body.append(s);const k=getComputedStyle(s).color;s.remove();return k}),D=Array.from({length:Math.min(90,W/22)},(_,i)=>({x:Math.random()*W,y:Math.random()*H,r:.5+Math.random()*1.1,v:.04+Math.random()*.1,c:col[i%3]}));
+ const f=()=>{x.clearRect(0,0,W,H);x.globalAlpha=.38;for(const p of D){p.y-=p.v;if(p.y<0)p.y=H;x.fillStyle=p.c;x.beginPath();x.arc(p.x,p.y,p.r,0,7);x.fill()}if(!matchMedia('(prefers-reduced-motion:reduce)').matches)raf=requestAnimationFrame(f)};f()}
+addEventListener('resize',dust);mode(m0);
+const fail=t=>{$('h').textContent=t[0];$('sub').textContent=t[1]};
+async function boot(){const v=location.hash.slice(1);if(!LOCAL&&['map','conflicts','archive'].includes(v))view=v;
+ if(LOCAL){try{S=await api('board_data');draw()}catch(e){fail(['The board has closed','Ask Claude to open it again.'])}return}
+ const timer=setTimeout(()=>S||fail(['Still loading','If this stays, reload the page.']),10000);db=await window.claude?.use?.('db');if(!db){clearTimeout(timer);return fail(['Sign in to see this','These statements are private to the person they belong to.'])}
+ let T=null,I=null;const up=()=>{if(!T||!I)return;clearTimeout(timer);if(!T.length)return fail(['Nothing here yet','Ask Claude to check your notes, and the map fills in.']);if(busy||form)return;S={topics:T,items:I};draw()},err=()=>fail(['Could not load','Reload the page to try again.']);
+ db.collection('topics').limit(1000).onSnapshot(s=>{T=s.docs.map(d=>structuredClone(d.data()));up()},err);db.collection('conflicts').limit(1000).onSnapshot(s=>{I=s.docs.map(d=>({...structuredClone(d.data()),doc:d.id}));up()},err)}
+boot()}</script>

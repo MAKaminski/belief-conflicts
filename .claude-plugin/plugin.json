@@ -1,0 +1,18 @@
+{
+  "name": "belief-conflicts",
+  "version": "0.2.0",
+  "description": "Finds where someone's stated beliefs are at odds, separates real conflicts from changed minds and different scopes, and lets you see, settle and archive each one.",
+  "author": {
+    "name": "Michael Kaminski"
+  },
+  "mcpServers": {
+    "beliefs": {
+      "command": "python3",
+      "args": [
+        "${CLAUDE_PLUGIN_ROOT}/beliefs/server.py"
+      ]
+    }
+  },
+  "license": "MIT",
+  "repository": "https://github.com/MAKaminski/belief-conflicts"
+}

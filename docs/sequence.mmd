@@ -1,0 +1,27 @@
+sequenceDiagram
+  actor U as Person
+  participant B as Board (screens)
+  participant M as Claude (judge, the model you are running)
+  participant S as beliefs server (rules, $0)
+  participant D as Store (JSONL files)
+  U->>M: Where do my notes conflict?
+  M->>S: MW.memory.import
+  alt not the owner and no consent
+    S-->>M: refused, nothing saved
+  else allowed
+    S->>D: claims
+  end
+  M->>S: MW.pair.list, MW.pair.nominate
+  M->>S: AI.pair.judge
+  S->>D: verdicts
+  M->>S: FE.board.open
+  S-->>B: local link with a one-time token
+  B->>S: MW.board.read
+  U->>B: This one holds
+  B->>S: MW.conflict.resolve
+  S->>D: resolutions (added, never edited)
+  M->>S: MW.fix.list
+  S-->>U: edits to make in the notes
+  U->>M: Yes, make them
+  M->>S: MW.memory.import again
+  S-->>B: gone from your notes

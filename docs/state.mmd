@@ -1,0 +1,9 @@
+stateDiagram-v2
+  [*] --> waiting: MW.pair.list, MW.pair.nominate
+  waiting --> open: AI.pair.judge (conflicting, changed)
+  waiting --> fine: AI.pair.judge (different scope, compatible)
+  open --> archived: MW.conflict.resolve (person decides)
+  open --> closed: MW.conflict.resolve on another pair retires a side
+  archived --> open: MW.conflict.reopen
+  archived --> verified: MW.memory.import (old line is gone)
+  verified --> archived: MW.memory.import (old line came back)
